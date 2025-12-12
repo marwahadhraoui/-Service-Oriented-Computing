@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package com.smartcity.emergency;
+
+option java_package = "com.smartcity.emergency.grpc";
+option java_multiple_files = true;
+
+// Service de gestion des urgences
+service EmergencyService {
+  // Envoyer une alerte d'urgence
+  rpc SendAlert (EmergencyAlert) returns (AlertResponse);
+
+  // Obtenir le statut d'une alerte
+  rpc GetAlertStatus (AlertStatusRequest) returns (AlertStatus);
+
+  // Lister toutes les alertes actives
+  rpc ListActiveAlerts (ActiveAlertsRequest) returns (AlertList);
+
+  // Mettre à jour le statut d'une alerte
+  rpc UpdateAlertStatus (UpdateAlertRequest) returns (AlertStatus);
+
+  // Stream des alertes en temps réel
+  rpc StreamAlerts (AlertStreamRequest) returns (stream EmergencyAlert);
+}
+
+// Message pour une alerte d'urgence
+message EmergencyAlert {
+  string alert_id = 1;
+  AlertType alert_type = 2;
+  string location = 3;
+  Coordinates coordinates = 4;
+  string description = 5;
+  string reporter_name = 6;
+  string reporter_phone = 7;
+  string timestamp = 8;
+  AlertPriority priority = 9;
+  repeated string emergency_services = 10;
+}
+
+// Message pour la réponse d'alerte
+message AlertResponse {
+  string alert_id = 1;
+  string message = 2;
+  bool success = 3;
+  string assigned_unit = 4;
+  int32 estimated_response_time = 5; // en minutes
+}
+
+// Message pour la demande de statut
+message AlertStatusRequest {
+  string alert_id = 1;
+}
+
+// Message pour le statut d'alerte
+message AlertStatus {
+  string alert_id = 1;
+  AlertStatusType status = 2;
+  string update_time = 3;
+  string assigned_team = 4;
+  string notes = 5;
+}
+
+// Message pour la liste d'alertes
+message AlertList {
+  repeated EmergencyAlert alerts = 1;
+  int32 total_count = 2;
+}
+
+// Message pour mettre à jour une alerte
+message UpdateAlertRequest {
+  string alert_id = 1;
+  AlertStatusType new_status = 2;
+  string assigned_team = 3;
+  string notes = 4;
+}
+
+// Message pour le stream d'alertes
+message AlertStreamRequest {
+  string filter_type = 1; // "ALL", "HIGH_PRIORITY",...
+}
+
+// Types d'alerte
+enum AlertType {
+  ACCIDENT = 0;
+  FIRE = 1;
+  MEDICAL = 2;
+  SECURITY = 3;
+  NATURAL_DISASTER = 4;
+  OTHER = 5;
+}
+
+// Priorité d'alerte
+enum AlertPriority {
+  LOW = 0;
+  MEDIUM = 1;
+  HIGH = 2;
+  CRITICAL = 3;
+}
+
+// Statut d'alerte
+enum AlertStatusType {
+  PENDING = 0;
+  ACKNOWLEDGED = 1;
+  IN_PROGRESS = 2;
+  RESOLVED = 3;
+  CANCELLED = 4;
+}
+
+// Coordonnées géographiques
+message Coordinates {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+// Requête pour les alertes actives
+message ActiveAlertsRequest {
+  AlertType type_filter = 1;
+  AlertPriority priority_filter = 2;
+}

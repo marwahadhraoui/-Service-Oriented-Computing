@@ -1,0 +1,18 @@
+16:27:57.185 [ApplicationImpl pooled thread 54] INFO  c.b.s.l.BrowserStackRunExtension - spring boot
+16:27:57.189 [ApplicationImpl pooled thread 54] INFO  com.browserstack.sdk.utils.Helpers - null
+17:11:05.452 [ApplicationImpl pooled thread 88] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:11:05.453 [ApplicationImpl pooled thread 88] INFO  com.browserstack.sdk.utils.Helpers - null
+17:11:16.893 [ApplicationImpl pooled thread 95] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:11:16.893 [ApplicationImpl pooled thread 95] INFO  com.browserstack.sdk.utils.Helpers - null
+17:13:37.754 [ApplicationImpl pooled thread 88] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:13:37.754 [ApplicationImpl pooled thread 88] INFO  com.browserstack.sdk.utils.Helpers - null
+17:35:34.639 [ApplicationImpl pooled thread 96] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:35:34.639 [ApplicationImpl pooled thread 96] INFO  com.browserstack.sdk.utils.Helpers - null
+17:48:14.717 [ApplicationImpl pooled thread 119] INFO  c.b.s.l.BrowserStackRunExtension - spring boot
+17:48:14.717 [ApplicationImpl pooled thread 119] INFO  com.browserstack.sdk.utils.Helpers - null
+17:50:36.574 [ApplicationImpl pooled thread 120] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:50:36.575 [ApplicationImpl pooled thread 120] INFO  com.browserstack.sdk.utils.Helpers - null
+17:50:41.478 [ApplicationImpl pooled thread 121] INFO  c.b.s.l.BrowserStackRunExtension - maven
+17:50:41.478 [ApplicationImpl pooled thread 121] INFO  com.browserstack.sdk.utils.Helpers - null
+17:55:22.559 [ApplicationImpl pooled thread 126] INFO  c.b.s.l.BrowserStackRunExtension - spring boot
+17:55:22.559 [ApplicationImpl pooled thread 126] INFO  com.browserstack.sdk.utils.Helpers - null

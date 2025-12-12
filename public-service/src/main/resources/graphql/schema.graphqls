@@ -1,0 +1,74 @@
+type Query {
+    # Récupérer tous les services publics -
+    publicServices: [PublicService!]!
+
+    # Récupérer un service par son ID
+    publicService(id: ID!): PublicService
+
+    # Rechercher des services par type
+    servicesByType(type: ServiceType!): [PublicService!]!
+
+    # Rechercher des services par zone
+    servicesByZone(zone: String!): [PublicService!]!
+
+    # Filtrer les services avec plusieurs critères
+    searchServices(
+        type: ServiceType,
+        zone: String,
+        isOpenNow: Boolean
+    ): [PublicService!]!
+}
+
+type Mutation {
+    # Ajouter un nouveau service public
+    addPublicService(input: PublicServiceInput!): PublicService!
+
+    # Mettre à jour un service existant
+    updatePublicService(id: ID!, input: PublicServiceInput!): PublicService
+
+    # Supprimer un service
+    deletePublicService(id: ID!): Boolean!
+}
+
+type PublicService {
+    id: ID!
+    name: String!
+    type: ServiceType!
+    description: String
+    address: String!
+    zone: String!
+    openingHours: String
+    contactEmail: String
+    contactPhone: String
+    isOpenNow: Boolean!
+    coordinates: Coordinates
+    createdAt: String!
+}
+
+type Coordinates {
+    latitude: Float!
+    longitude: Float!
+}
+
+input PublicServiceInput {
+    name: String!
+    type: ServiceType!
+    description: String
+    address: String!
+    zone: String!
+    openingHours: String
+    contactEmail: String
+    contactPhone: String
+    latitude: Float
+    longitude: Float
+}
+
+enum ServiceType {
+    LIBRARY
+    PARK
+    SPORTS_CENTER
+    COMMUNITY_CENTER
+    HEALTH_CENTER
+    ADMINISTRATIVE
+    OTHER
+}
