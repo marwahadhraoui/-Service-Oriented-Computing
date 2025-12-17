@@ -21,9 +21,8 @@ public class GraphQLClient {
     @Value("${services.public-service.graphql-url}")
     private String GRAPHQL_URL;
 
-    /**
-     * Creates an event using generated GraphQL types
-     */
+    // Creates an event using generated GraphQL types
+
     public PublicService createEventService(String eventName, String description,
             String location, String zone,
             String startTime, String endTime) {
@@ -60,8 +59,6 @@ public class GraphQLClient {
                     mutation.replace("\n", "\\n").replace("\"", "\\\""),
                     objectMapper.writeValueAsString(input));
 
-            log.info("GraphQL Request: {}", requestBody);
-
             // Send request
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -72,8 +69,6 @@ public class GraphQLClient {
                     HttpMethod.POST,
                     entity,
                     String.class);
-
-            log.info("GraphQL Response: {}", response.getBody());
 
             // Parse response to generated type
             JsonNode root = objectMapper.readTree(response.getBody());

@@ -25,9 +25,8 @@ public class TransportRestClient {
         this.objectMapper = new ObjectMapper();
     }
 
-    /**
-     * Récupère les lignes de transport disponibles pour une zone
-     */
+    // Récupère les lignes de transport disponibles pour une zone
+
     public List<TransportLine> getTransportLines(String zone) {
         String url = mobilityBaseUrl + "/api/mobility/lines";
         log.info("Appel REST vers le service Mobilité: {}", url);
@@ -49,9 +48,8 @@ public class TransportRestClient {
         }
     }
 
-    /**
-     * Récupère le statut du trafic
-     */
+    // Récupère le statut du trafic
+
     public String getTrafficStatus(String zone) {
         try {
             String url = mobilityBaseUrl + "/api/mobility/traffic-status";
@@ -69,9 +67,8 @@ public class TransportRestClient {
         return "{\"status\": \"NORMAL\", \"message\": \"Trafic fluide\"}";
     }
 
-    /**
-     * Vérifie les horaires pour une ligne spécifique
-     */
+    // Vérifie les horaires pour une ligne spécifique
+
     public List<Schedule> getSchedules(String lineNumber) {
         try {
             String url = mobilityBaseUrl + "/api/mobility/schedules/" + lineNumber;
@@ -89,9 +86,8 @@ public class TransportRestClient {
         return new ArrayList<>();
     }
 
-    /**
-     * Parse la réponse JSON des lignes de transport
-     */
+    // Parse la réponse JSON des lignes de transport
+
     private List<TransportLine> parseTransportLines(String jsonResponse) {
         List<TransportLine> lines = new ArrayList<>();
 
@@ -108,8 +104,6 @@ public class TransportRestClient {
                 }
             }
 
-            log.info("✅ {} lignes de transport trouvées", lines.size());
-
         } catch (Exception e) {
             log.error("Erreur de parsing JSON Mobilité", e);
         }
@@ -117,9 +111,8 @@ public class TransportRestClient {
         return lines;
     }
 
-    /**
-     * Parse les horaires
-     */
+    // Parse les horaires
+
     private List<Schedule> parseSchedules(String jsonResponse) {
         List<Schedule> schedules = new ArrayList<>();
 

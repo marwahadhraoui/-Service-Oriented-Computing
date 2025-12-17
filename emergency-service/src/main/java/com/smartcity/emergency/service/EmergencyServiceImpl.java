@@ -1,6 +1,5 @@
 package com.smartcity.emergency.service;
 
-import com.smartcity.emergency.grpc.*;
 import com.smartcity.emergency.grpc.ActiveAlertsRequest;
 import com.smartcity.emergency.grpc.AlertList;
 import com.smartcity.emergency.grpc.AlertPriority;
@@ -14,7 +13,6 @@ import com.smartcity.emergency.grpc.EmergencyAlert;
 import com.smartcity.emergency.grpc.EmergencyServiceGrpc;
 import com.smartcity.emergency.grpc.UpdateAlertRequest;
 import io.grpc.stub.StreamObserver;
-//import org.springframework.grpc.server.service.GrpcService;
 import net.devh.boot.grpc.server.service.GrpcService;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +35,7 @@ public class EmergencyServiceImpl extends EmergencyServiceGrpc.EmergencyServiceI
     );
 
     public EmergencyServiceImpl() {
-        System.out.println(">>> EmergencyServiceImpl BEAN INITIALIZED <<<");
+        System.out.println(" EmergencyServiceImpl BEAN INITIALIZED ");
     }
     @Override
     public void sendAlert(EmergencyAlert request, StreamObserver<AlertResponse> responseObserver) {

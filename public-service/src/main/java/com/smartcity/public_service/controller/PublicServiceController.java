@@ -28,7 +28,6 @@ public class PublicServiceController {
     private final PublicServiceRepository publicServiceRepository;
 
     // === REST ENDPOINTS ===
-
     @GetMapping
     public List<PublicService> getAllPublicServices() {
         return publicServiceRepository.findAll();

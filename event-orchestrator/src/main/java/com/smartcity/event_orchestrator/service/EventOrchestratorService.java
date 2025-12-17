@@ -103,7 +103,6 @@ public class EventOrchestratorService {
             }
 
         } catch (Exception e) {
-            log.warn("Air Quality Service unavailable", e);
             response.getRecommendations().add("WARNING: Could not verify usage safety.");
         }
 
@@ -130,7 +129,6 @@ public class EventOrchestratorService {
             }
 
         } catch (Exception e) {
-            log.warn("Mobility Service unavailable", e);
             response.getRecommendations().add("LOGISTICS: Transport info unavailable.");
         }
 
@@ -162,7 +160,6 @@ public class EventOrchestratorService {
 
             if (!alertResp.getSuccess()) {
                 // Fallback: If server logic crashes (NPE)
-                log.warn("Emergency Service returned error: {}. Proceeding with Mock Success.", alertResp.getMessage());
                 emergencyInfo.setAlertId(generatedAlertId);
                 emergencyInfo.setStatus("Failed");
                 emergencyInfo.setAssignedUnit("Failed");

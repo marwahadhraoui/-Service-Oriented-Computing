@@ -1,42 +1,24 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
-           xmlns:tns="http://smartcity.com/airquality"
-           targetNamespace="http://smartcity.com/airquality"
-           elementFormDefault="qualified">
+           xmlns:tns="http://ws.air_quality_service.smartcity.com/"
+           targetNamespace="http://ws.air_quality_service.smartcity.com/"
+           elementFormDefault="unqualified">
 
-    <!-- Element for Get Air Quality Request -->
-    <xs:element name="GetAirQualityRequest">
+    <!-- JAX-WS Standard: Operation Name as Element -->
+    <xs:element name="GetAirQuality">
         <xs:complexType>
             <xs:sequence>
-                <xs:element name="zone" type="xs:string"/>
+                <!-- JAX-WS Standard: Arguments are arg0, arg1... -->
+                <xs:element name="arg0" type="xs:string"/>
             </xs:sequence>
         </xs:complexType>
     </xs:element>
 
-    <!-- Element for Get Air Quality Response -->
+    <!-- JAX-WS Standard: Response Wrapper -->
     <xs:element name="GetAirQualityResponse">
         <xs:complexType>
             <xs:sequence>
-                <xs:element name="airQuality" type="tns:AirQuality"/>
-            </xs:sequence>
-        </xs:complexType>
-    </xs:element>
-
-    <!-- Element for Compare Air Quality Request -->
-    <xs:element name="CompareAirQualityRequest">
-        <xs:complexType>
-            <xs:sequence>
-                <xs:element name="zone1" type="xs:string"/>
-                <xs:element name="zone2" type="xs:string"/>
-            </xs:sequence>
-        </xs:complexType>
-    </xs:element>
-
-    <!-- Element for Compare Air Quality Response -->
-    <xs:element name="CompareAirQualityResponse">
-        <xs:complexType>
-            <xs:sequence>
-                <xs:element name="comparison" type="tns:AirQualityComparison"/>
+                <!-- JAX-WS Standard: Return value is named return -->
+                <xs:element name="return" type="tns:AirQuality" minOccurs="0"/>
             </xs:sequence>
         </xs:complexType>
     </xs:element>
@@ -44,11 +26,11 @@
     <!-- Air Quality Type -->
     <xs:complexType name="AirQuality">
         <xs:sequence>
-            <xs:element name="zone" type="xs:string"/>
+            <xs:element name="zone" type="xs:string" minOccurs="0"/>
             <xs:element name="aqi" type="xs:int"/>
-            <xs:element name="qualityLevel" type="xs:string"/>
-            <xs:element name="pollutants" type="tns:Pollutants"/>
-            <xs:element name="timestamp" type="xs:dateTime"/>
+            <xs:element name="qualityLevel" type="xs:string" minOccurs="0"/>
+            <xs:element name="pollutants" type="tns:Pollutants" minOccurs="0"/>
+            <xs:element name="timestamp" type="xs:dateTime" minOccurs="0"/>
         </xs:sequence>
     </xs:complexType>
 
@@ -63,13 +45,4 @@
         </xs:sequence>
     </xs:complexType>
 
-    <!-- Air Quality Comparison Type -->
-    <xs:complexType name="AirQualityComparison">
-        <xs:sequence>
-            <xs:element name="zone1" type="tns:AirQuality"/>
-            <xs:element name="zone2" type="tns:AirQuality"/>
-            <xs:element name="betterZone" type="xs:string"/>
-            <xs:element name="aqiDifference" type="xs:int"/>
-        </xs:sequence>
-    </xs:complexType>
 </xs:schema>
