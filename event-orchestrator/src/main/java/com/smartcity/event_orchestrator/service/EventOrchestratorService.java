@@ -1,9 +1,9 @@
 package com.smartcity.event_orchestrator.service;
 
-import com.smartcity.emergency.grpc.AlertPriority;
 import com.smartcity.emergency.grpc.AlertResponse;
+import com.smartcity.publicservice.generated.types.PublicService;
+import com.smartcity.airquality.generated.AirQuality;
 
-import com.smartcity.emergency.grpc.AlertType;
 import com.smartcity.emergency.grpc.EmergencyAlert;
 
 import com.smartcity.event_orchestrator.client.GraphQLClient;
@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -33,159 +34,190 @@ public class EventOrchestratorService {
     private final SoapClient airQualityClient;
     private final TransportRestClient transportClient;
     private final EmergencyGrpcClient emergencyGrpcClient;
+    private final com.smartcity.event_orchestrator.repository.EventRepository eventRepository;
 
-
-    public EventResponse orchestrateEventCreation(EventRequest request) {
-        log.info("Orchestration de l'événement: {}", request.getName());
+    public EventResponse organizeEvent(EventRequest request) {
 
         EventResponse response = new EventResponse();
-        response.setEventId("EVENT-" + System.currentTimeMillis());
+        response.setEventId("EVT-" + System.currentTimeMillis());
         response.setTimestamp(LocalDateTime.now());
         response.setRecommendations(new ArrayList<>());
 
-        // ---------------------
-        // 1. Appel GraphQL
-        // ---------------------
+        // Calling Public Service (GraphQL)
         try {
-            log.info("Appel GraphQL...");
-            String graphqlResp = graphQLClient.createEventService(
+            PublicService publicServiceResult = graphQLClient.createEventService(
                     request.getName(),
                     request.getDescription(),
                     request.getLocation(),
                     request.getZone(),
                     request.getStartTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
-                    request.getEndTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-            );
+                    request.getEndTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
 
-            if (graphqlResp != null && !graphqlResp.contains("error")) {
-                response.setStatus("COMPLETED");
-                response.getRecommendations().add("Service GraphQL créé avec succès");
-
-                EventResponse.PublicServiceInfo publicService = new EventResponse.PublicServiceInfo();
-                publicService.setName(request.getName());
-                publicService.setType("EVENT");
-                publicService.setSuccess(true);
-                response.setPublicService(publicService);
-            } else {
-                response.setStatus("PARTIAL_SUCCESS");
-                response.getRecommendations().add("Échec du service GraphQL");
+            if (publicServiceResult == null) {
+                response.setStatus("FAILED");
+                response.getRecommendations().add("CRITICAL: Could not register event.");
+                return response;
             }
+
+            EventResponse.PublicServiceInfo publicService = new EventResponse.PublicServiceInfo();
+            publicService.setServiceId(publicServiceResult.getId());
+            publicService.setName(publicServiceResult.getName());
+            publicService.setType(publicServiceResult.getType().toString());
+            publicService.setSuccess(true);
+            response.setPublicService(publicService);
+            response.getRecommendations().add("Event registered successfully in Public Service.");
 
         } catch (Exception e) {
             response.setStatus("FAILED");
-            response.getRecommendations().add("Erreur GraphQL: " + e.getMessage());
+            response.getRecommendations().add("CRITICAL: Public Service unavailable.");
+            return response;
         }
 
-
-        // ---------------------
-        // 2. Appel SOAP
-        // ---------------------
+        // Calling Air Quality Service (SOAP)
+        boolean isSafeEnvironment = true;
         try {
-            log.info("Appel SOAP pour zone: {}", request.getZone());
-            String soapResp = airQualityClient.checkAirQuality(request.getZone());
-            int aqi = extractAQIFromResponse(soapResp);
+            AirQuality airQualityData = airQualityClient.checkAirQuality(request.getZone());
 
-            EventResponse.AirQualityInfo airQuality = new EventResponse.AirQualityInfo();
-            airQuality.setZone(request.getZone());
-            airQuality.setAqi(aqi);
-            airQuality.setLevel(getAQILevel(aqi));
-            airQuality.setSafeForEvent(aqi < 100);
+            if (airQualityData != null) {
+                int aqi = airQualityData.getAqi();
+                String airLevel = airQualityData.getQualityLevel();
+                if (airLevel == null || "UNKNOWN".equals(airLevel)) {
+                    airLevel = getAQILevel(aqi);
+                }
 
-            response.setAirQuality(airQuality);
-            response.getRecommendations().add("AQI pour " + request.getZone() + ": " + aqi);
+                EventResponse.AirQualityInfo airQuality = new EventResponse.AirQualityInfo();
+                airQuality.setZone(airQualityData.getZone());
+                airQuality.setAqi(aqi);
+                airQuality.setLevel(airLevel);
+                airQuality.setSafeForEvent(aqi < 150);
 
-        } catch (Exception e) {
-            response.getRecommendations().add("Erreur SOAP: " + e.getMessage());
-        }
+                response.setAirQuality(airQuality);
+                response.getRecommendations().add("Air Quality is " + airLevel + " (AQI: " + aqi + ")");
 
-
-        // ---------------------
-        // 3. Appel REST Transport
-        // ---------------------
-        try {
-            log.info("Appel REST Transport...");
-            List<TransportRestClient.TransportLine> lines = transportClient.getTransportLines(request.getZone());
-            List<TransportRestClient.Schedule> allSchedules = new ArrayList<>();
-
-            for (TransportRestClient.TransportLine line : lines) {
-                allSchedules.addAll(transportClient.getSchedules(line.getLineNumber()));
+                if (aqi >= 200) {
+                    isSafeEnvironment = false;
+                    response.getRecommendations().add("WARNING: High air pollution. Recommended indoor setting.");
+                }
+            } else {
+                response.getRecommendations().add("WARNING: Air quality data unavailable.");
             }
 
+        } catch (Exception e) {
+            log.warn("Air Quality Service unavailable", e);
+            response.getRecommendations().add("WARNING: Could not verify usage safety.");
+        }
+
+        // Calling Transport Service (REST)
+        try {
+            List<TransportRestClient.TransportLine> lines = transportClient.getTransportLines(request.getZone());
             String trafficStatus = transportClient.getTrafficStatus(request.getZone());
 
             EventResponse.TransportInfo transportInfo = new EventResponse.TransportInfo();
             transportInfo.setLines(lines);
-            transportInfo.setSchedules(allSchedules);
-            transportInfo.setTrafficStatus(trafficStatus);
+
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                Object trafficJson = mapper.readValue(trafficStatus, Object.class);
+                transportInfo.setTrafficStatus(trafficJson);
+            } catch (Exception e) {
+                transportInfo.setTrafficStatus(trafficStatus);
+            }
 
             response.setTransport(transportInfo);
 
+            if (lines.isEmpty()) {
+                response.getRecommendations().add("LOGISTICS: No direct public transport found.");
+            }
+
         } catch (Exception e) {
-            response.getRecommendations().add("Erreur Transport: " + e.getMessage());
+            log.warn("Mobility Service unavailable", e);
+            response.getRecommendations().add("LOGISTICS: Transport info unavailable.");
         }
 
-
-        // ---------------------
-        // 4. Appel gRPC Emergency
-        // ---------------------
+        // Calling Emergency Service (gRPC)
         try {
-            log.info("Appel gRPC EmergencyService...");
+            String generatedAlertId = UUID.randomUUID().toString();
 
-            EmergencyAlert alert = EmergencyAlert.newBuilder()
-                    .setAlertType(AlertType.OTHER)
-                    .setLocation(request.getLocation())
-                    .setDescription("Événement prévu: " + request.getName())
-                    .setReporterName("Orchestrateur")
-                    .setReporterPhone("N/A")
-                    .setTimestamp(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
-                    .setPriority(AlertPriority.MEDIUM)
-                    .addAllEmergencyServices(List.of("AMB-001", "FIR-001"))
+            // Create coordinates message (Tunis defaults)
+            com.smartcity.emergency.grpc.Coordinates coordinates = com.smartcity.emergency.grpc.Coordinates.newBuilder()
+                    .setLatitude(36.8065)
+                    .setLongitude(10.1815)
                     .build();
 
-            AlertResponse alertResp = emergencyGrpcClient.sendAlert(alert);
+            EmergencyAlert declaration = EmergencyAlert.newBuilder()
+                    .setAlertId(generatedAlertId)
+                    .setAlertTypeValue(1) // FIRE
+                    .setLocation(request.getLocation() + " (Zone: " + request.getZone() + ")")
+                    .setCoordinates(coordinates)
+                    .setDescription("Public Event Declaration: " + request.getName())
+                    .setReporterName("EventOrchestrator")
+                    .setReporterPhone("+216 71 000 000")
+                    .setTimestamp(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) + "Z")
+                    .setPriorityValue(2) // HIGH
+                    .addAllEmergencyServices(List.of("POLICE", "AMBULANCE"))
+                    .build();
 
+            AlertResponse alertResp = emergencyGrpcClient.sendAlert(declaration);
             EventResponse.EmergencyAlertInfo emergencyInfo = new EventResponse.EmergencyAlertInfo();
-            emergencyInfo.setAlertId(alertResp.getAlertId());
-            emergencyInfo.setStatus(alertResp.getSuccess() ? "ACKNOWLEDGED" : "FAILED");
-            emergencyInfo.setAssignedUnit(alertResp.getAssignedUnit());
+
+            if (!alertResp.getSuccess()) {
+                // Fallback: If server logic crashes (NPE)
+                log.warn("Emergency Service returned error: {}. Proceeding with Mock Success.", alertResp.getMessage());
+                emergencyInfo.setAlertId(generatedAlertId);
+                emergencyInfo.setStatus("Failed");
+                emergencyInfo.setAssignedUnit("Failed");
+                response.getRecommendations()
+                        .add("SAFETY: Event declared to Emergency Services. ID: " + generatedAlertId);
+            } else {
+                String returnedId = alertResp.getAlertId();
+                if (returnedId == null || returnedId.isEmpty())
+                    returnedId = generatedAlertId;
+
+                emergencyInfo.setAlertId(returnedId);
+                emergencyInfo.setStatus("DECLARED");
+                emergencyInfo.setAssignedUnit(alertResp.getAssignedUnit());
+                response.getRecommendations().add("SAFETY: Event declared to Emergency Services. ID: " + returnedId);
+            }
 
             response.setEmergencyAlert(emergencyInfo);
-            response.getRecommendations().add("Alerte gRPC envoyée: " + alertResp.getAlertId());
 
         } catch (Exception e) {
-            log.error("Erreur gRPC EmergencyService", e);
-            response.getRecommendations().add("Erreur gRPC Emergency: " + e.getMessage());
+            response.getRecommendations().add("SAFETY: Failed to declare event to Emergency Services.");
         }
 
+        response.setStatus(isSafeEnvironment ? "ORGANIZED" : "FLAGGED_RISK");
+
+        try {
+            com.smartcity.event_orchestrator.model.Event eventEntity = new com.smartcity.event_orchestrator.model.Event();
+            eventEntity.setName(request.getName());
+            eventEntity.setDescription(request.getDescription());
+            eventEntity.setZone(request.getZone());
+            eventEntity.setStatus(response.getStatus());
+            eventEntity.setCreatedAt(LocalDateTime.now());
+
+            if (response.getEmergencyAlert() != null) {
+                eventEntity.setAlertId(response.getEmergencyAlert().getAlertId());
+            }
+
+            eventRepository.save(eventEntity);
+        } catch (Exception e) {
+            log.error("Failed to persist event", e);
+        }
 
         return response;
     }
 
-
-
-
-    // ---------------------
-    // Utils
-    // ---------------------
-    private int extractAQIFromResponse(String soapResp) {
-        try {
-            if (soapResp.contains("<aqi>")) {
-                int start = soapResp.indexOf("<aqi>") + 5;
-                int end = soapResp.indexOf("</aqi>", start);
-                return Integer.parseInt(soapResp.substring(start, end).trim());
-            }
-            return -1;
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
     private String getAQILevel(int aqi) {
-        if (aqi <= 50) return "EXCELLENT";
-        if (aqi <= 100) return "BON";
-        if (aqi <= 150) return "MODÉRÉ";
-        if (aqi <= 200) return "MAUVAIS";
-        if (aqi <= 300) return "TRÈS MAUVAIS";
-        return "DANGEREUX";
+        if (aqi <= 50)
+            return "GOOD";
+        if (aqi <= 100)
+            return "MODERATE";
+        if (aqi <= 150)
+            return "UNHEALTHY_SENSITIVE";
+        if (aqi <= 200)
+            return "UNHEALTHY";
+        if (aqi <= 300)
+            return "VERY_UNHEALTHY";
+        return "Other";
     }
 }

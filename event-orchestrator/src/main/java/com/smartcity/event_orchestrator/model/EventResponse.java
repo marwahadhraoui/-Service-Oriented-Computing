@@ -1,6 +1,5 @@
 package com.smartcity.event_orchestrator.model;
 
-
 import com.smartcity.event_orchestrator.client.TransportRestClient;
 import lombok.Data;
 import java.time.LocalDateTime;
@@ -39,8 +38,8 @@ public class EventResponse {
     @Data
     public static class TransportInfo {
         private List<TransportRestClient.TransportLine> lines;
-        private List<TransportRestClient.Schedule> schedules;
-        private String trafficStatus;
+        private List<String> schedules;
+        private Object trafficStatus; // Changed from String to Object to avoid double escaping
     }
 
     @Data

@@ -1,8 +1,6 @@
 package com.smartcity.mobility.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
-import java.time.LocalTime;
 
 @Entity
 @Table(name = "schedules")
@@ -18,11 +16,12 @@ public class Schedule {
     private String arrivalTime;
     private String status; // ON_TIME, DELAYED, CANCELLED
 
-    // Constructors, Getters and Setters
-    public Schedule() {}
+    // Constructors
+    public Schedule() {
+    }
 
     public Schedule(String lineNumber, String departureStation, String arrivalStation,
-                    String departureTime, String arrivalTime, String status) {
+            String departureTime, String arrivalTime, String status) {
         this.lineNumber = lineNumber;
         this.departureStation = departureStation;
         this.arrivalStation = arrivalStation;
@@ -32,18 +31,59 @@ public class Schedule {
     }
 
     // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getLineNumber() { return lineNumber; }
-    public void setLineNumber(String lineNumber) { this.lineNumber = lineNumber; }
-    public String getDepartureStation() { return departureStation; }
-    public void setDepartureStation(String departureStation) { this.departureStation = departureStation; }
-    public String getArrivalStation() { return arrivalStation; }
-    public void setArrivalStation(String arrivalStation) { this.arrivalStation = arrivalStation; }
-    public String getDepartureTime() { return departureTime; }
-    public void setDepartureTime(String departureTime) { this.departureTime = departureTime; }
-    public String getArrivalTime() { return arrivalTime; }
-    public void setArrivalTime(String arrivalTime) { this.arrivalTime = arrivalTime; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getLineNumber() {
+        return lineNumber;
+    }
+
+    public void setLineNumber(String lineNumber) {
+        this.lineNumber = lineNumber;
+    }
+
+    public String getDepartureStation() {
+        return departureStation;
+    }
+
+    public void setDepartureStation(String departureStation) {
+        this.departureStation = departureStation;
+    }
+
+    public String getArrivalStation() {
+        return arrivalStation;
+    }
+
+    public void setArrivalStation(String arrivalStation) {
+        this.arrivalStation = arrivalStation;
+    }
+
+    public String getDepartureTime() {
+        return departureTime;
+    }
+
+    public void setDepartureTime(String departureTime) {
+        this.departureTime = departureTime;
+    }
+
+    public String getArrivalTime() {
+        return arrivalTime;
+    }
+
+    public void setArrivalTime(String arrivalTime) {
+        this.arrivalTime = arrivalTime;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
 }

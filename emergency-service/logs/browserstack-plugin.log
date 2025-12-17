@@ -238,3 +238,5 @@
 11:06:56.252 [ApplicationImpl pooled thread 2] INFO  com.browserstack.sdk.utils.Helpers - null
 11:09:34.816 [ApplicationImpl pooled thread 2] INFO  c.b.s.l.BrowserStackRunExtension - spring boot
 11:09:34.817 [ApplicationImpl pooled thread 2] INFO  com.browserstack.sdk.utils.Helpers - null
+00:20:19.645 [ApplicationImpl pooled thread 48] INFO  c.b.s.l.BrowserStackRunExtension - spring boot
+00:20:19.645 [ApplicationImpl pooled thread 48] INFO  com.browserstack.sdk.utils.Helpers - null

@@ -15,8 +15,8 @@ public class EventController {
     @Autowired
     EventOrchestratorService eventOrchestratorService;
 
-    @PostMapping("/create")
-    public EventResponse createEvent(@RequestBody EventRequest eventRequest){
-                return eventOrchestratorService.orchestrateEventCreation(eventRequest);
+    @PostMapping("/organize")
+    public EventResponse organizeEvent(@RequestBody EventRequest eventRequest) {
+        return eventOrchestratorService.organizeEvent(eventRequest);
     }
 }

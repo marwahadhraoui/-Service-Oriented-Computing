@@ -2,7 +2,11 @@ package com.smartcity.event_orchestrator.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartcity.publicservice.generated.types.PublicService;
+import com.smartcity.publicservice.generated.types.PublicServiceInput;
+import com.smartcity.publicservice.generated.types.ServiceType;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -12,108 +16,73 @@ import org.springframework.web.client.RestTemplate;
 public class GraphQLClient {
 
     private final RestTemplate restTemplate = new RestTemplate();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // endpoint GraphQL
-    private final String GRAPHQL_URL = "http://localhost:8085/graphql";
+    @Value("${services.public-service.graphql-url}")
+    private String GRAPHQL_URL;
 
     /**
-     * Crée un évenement
+     * Creates an event using generated GraphQL types
      */
-    public String createEventService(String eventName, String description,
-                                     String location, String zone,
-                                     String startTime, String endTime) {
-
+    public PublicService createEventService(String eventName, String description,
+            String location, String zone,
+            String startTime, String endTime) {
         try {
-            // Construction de la mutation GraphQL
-            String mutation = String.format("""
-                mutation {
-                    addPublicService(input: {
-                        name: "%s",
-                        type: OTHER,
-                        description: "%s",
-                        address: "%s",
-                        zone: "%s",
-                        openingHours: "%s à %s",
-                        contactEmail: "contact@event.com",
-                        contactPhone: "0123456789"
-                    }) {
-                        id
-                        name
-                        type
-                        address
-                        zone
+            // Build input using generated type
+            PublicServiceInput input = PublicServiceInput.newBuilder()
+                    .name(eventName)
+                    .type(ServiceType.OTHER)
+                    .description(description)
+                    .address(location)
+                    .zone(zone)
+                    .openingHours(startTime + " à " + endTime)
+                    .contactEmail("contact@event.com")
+                    .contactPhone("0123456789")
+                    .build();
+
+            // Build GraphQL mutation
+            String mutation = """
+                    mutation($input: PublicServiceInput!) {
+                        addPublicService(input: $input) {
+                            id
+                            name
+                            type
+                            address
+                            zone
+                            isOpenNow
+                        }
                     }
-                }
-                """,
-                    eventName,
-                    description,
-                    location,
-                    zone,
-                    startTime,
-                    endTime
-            );
+                    """;
 
-            // Formater la requête GraphQL
-            String requestBody = String.format("{\"query\":\"%s\"}",
-                    mutation.replace("\n", "\\n").replace("\"", "\\\""));
+            // Create request body with variables
+            String requestBody = String.format(
+                    "{\"query\":\"%s\",\"variables\":{\"input\":%s}}",
+                    mutation.replace("\n", "\\n").replace("\"", "\\\""),
+                    objectMapper.writeValueAsString(input));
 
-            // Headers
+            log.info("GraphQL Request: {}", requestBody);
+
+            // Send request
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-
-            // Envoi de la requête
             HttpEntity<String> entity = new HttpEntity<>(requestBody, headers);
 
             ResponseEntity<String> response = restTemplate.exchange(
                     GRAPHQL_URL,
                     HttpMethod.POST,
                     entity,
-                    String.class
-            );
-            return response.getBody();
+                    String.class);
+
+            log.info("GraphQL Response: {}", response.getBody());
+
+            // Parse response to generated type
+            JsonNode root = objectMapper.readTree(response.getBody());
+            JsonNode data = root.path("data").path("addPublicService");
+
+            return objectMapper.treeToValue(data, PublicService.class);
 
         } catch (Exception e) {
-            return "{\"error\": \"" + e.getMessage() + "\"}";
-        }
-    }
-
-    /**
-     * Récupère un service par ID
-     */
-    public String getServiceById(String serviceId) {
-        try {
-            String query = String.format("""
-                query {
-                    publicService(id: "%s") {
-                        id
-                        name
-                        type
-                        address
-                        zone
-                        isOpenNow
-                    }
-                }
-                """, serviceId);
-
-            String requestBody = String.format("{\"query\":\"%s\"}",
-                    query.replace("\n", "\\n").replace("\"", "\\\""));
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-
-            HttpEntity<String> entity = new HttpEntity<>(requestBody, headers);
-
-            ResponseEntity<String> response = restTemplate.exchange(
-                    GRAPHQL_URL,
-                    HttpMethod.POST,
-                    entity,
-                    String.class
-            );
-
-            return response.getBody();
-
-        } catch (Exception e) {
-            log.error("Erreur lors de la récupération du service", e);
+            log.error("GraphQL Error", e);
             return null;
         }
     }

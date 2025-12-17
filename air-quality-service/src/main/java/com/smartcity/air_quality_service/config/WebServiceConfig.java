@@ -15,7 +15,7 @@ public class WebServiceConfig {
     @Bean
     public Endpoint airQualityEndpoint() {
         AirQualityService implementor = new AirQualityService();
-        String address = "http://localhost:" + serverPort + "/ws/airquality";
+        String address = "http://0.0.0.0:" + serverPort + "/ws/airquality";
         return Endpoint.publish(address, implementor);
     }
 }

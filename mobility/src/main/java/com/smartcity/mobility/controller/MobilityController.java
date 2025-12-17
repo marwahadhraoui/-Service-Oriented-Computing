@@ -2,12 +2,12 @@ package com.smartcity.mobility.controller;
 
 import com.smartcity.mobility.model.Schedule;
 import com.smartcity.mobility.model.TransportLine;
+import com.smartcity.mobility.service.MobilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -16,61 +16,48 @@ import java.util.List;
 @Tag(name = "Mobility Service", description = "API pour la gestion des transports urbains intelligents")
 public class MobilityController {
 
-    // Données mockées pour le développement
-    private List<TransportLine> transportLines = Arrays.asList(
-            new TransportLine("L1", "BUS", "Centre Ville - Université", "ACTIVE"),
-            new TransportLine("L2", "METRO", "Nord - Sud", "ACTIVE"),
-            new TransportLine("L3", "TRAIN", "Gare Centrale - Aéroport", "DELAYED")
-    );
+        @Autowired
+        private MobilityService mobilityService;
 
-    private List<Schedule> schedules = new ArrayList<>(
-            Arrays.asList(
-                    new Schedule("L1", "Centre Ville", "Université",
-                            "8:00", "08:30", "ON_TIME"),
-                    new Schedule("L1", "Université", "Centre Ville",
-                            "09:00", "09:30", "DELAYED"),
-                    new Schedule("L2", "Station Nord", "Station Sud",
-                            "10:00", "10:20", "ON_TIME")
-            )
-    );
+        @GetMapping("/lines")
+        @Operation(summary = "Obtenir toutes les lignes de transport", description = "Retourne la liste complète des lignes de bus, métro et train")
+        public List<TransportLine> getAllLines() {
+                return mobilityService.getAllLines();
+        }
 
+        @GetMapping("/lines/{lineNumber}")
+        @Operation(summary = "Obtenir une ligne par son numéro")
+        public TransportLine getLineByNumber(@PathVariable String lineNumber) {
+                return mobilityService.getAllLines().stream()
+                                .filter(line -> line.getLineNumber().equals(lineNumber))
+                                .findFirst()
+                                .orElse(null);
+        }
 
-    @GetMapping("/lines")
-    @Operation(summary = "Obtenir toutes les lignes de transport",
-            description = "Retourne la liste complète des lignes de bus, métro et train")
-    public List<TransportLine> getAllLines() {
-        return transportLines;
-    }
+        @GetMapping("/schedules/{lineNumber}")
+        @Operation(summary = "Obtenir les horaires d'une ligne")
+        public List<Schedule> getSchedulesByLine(@PathVariable String lineNumber) {
+                return mobilityService.getAllSchedules().stream()
+                                .filter(schedule -> schedule.getLineNumber().equals(lineNumber))
+                                .toList();
+        }
 
-    @GetMapping("/lines/{lineNumber}")
-    @Operation(summary = "Obtenir une ligne par son numéro")
-    public TransportLine getLineByNumber(@PathVariable String lineNumber) {
-        return transportLines.stream()
-                .filter(line -> line.getLineNumber().equals(lineNumber))
-                .findFirst()
-                .orElse(null);
-    }
+        @GetMapping("/traffic-status")
+        @Operation(summary = "Obtenir le statut du trafic", description = "Retourne l'état général du trafic et les perturbations")
+        public String getTrafficStatus() {
+                return "{\"status\": \"MODERATE\", \"message\": \"Retards mineurs sur la ligne L1\"}";
+        }
 
-    @GetMapping("/schedules/{lineNumber}")
-    @Operation(summary = "Obtenir les horaires d'une ligne")
-    public List<Schedule> getSchedulesByLine(@PathVariable String lineNumber) {
-        return schedules.stream()
-                .filter(schedule -> schedule.getLineNumber().equals(lineNumber))
-                .toList();
-    }
+        @PostMapping("/lines")
+        @Operation(summary = "Ajouter une nouvelle ligne", description = "Ajoute une nouvelle ligne de transport à la base de données")
+        public TransportLine addLine(@RequestBody TransportLine line) {
+                return mobilityService.saveLine(line);
+        }
 
-    @GetMapping("/traffic-status")
-    @Operation(summary = "Obtenir le statut du trafic",
-            description = "Retourne l'état général du trafic et les perturbations")
-    public String getTrafficStatus() {
-        return "{\"status\": \"MODERATE\", \"message\": \"Retards mineurs sur la ligne L1\"}";
-    }
+        @PostMapping("/schedules")
+        @Operation(summary = "Ajouter un nouvel horaire", description = "Ajoute un nouvel horaire pour une ligne existante")
+        public Schedule addSchedule(@RequestBody Schedule schedule) {
+                return mobilityService.saveSchedule(schedule);
+        }
 
-//    @PostMapping("/schedules")
-//    @Operation(summary = "Ajouter un nouvel horaire")
-//    public Schedule addSchedule(@RequestBody Schedule schedule) {
-//        // Pour l'instant, on ajoute juste à la liste mockée
-//        schedules.add(schedule);
-//        return schedule;
-//    }
 }
